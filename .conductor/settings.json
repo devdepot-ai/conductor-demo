@@ -1,0 +1,9 @@
+{
+  "startupCommand": "scripts/wt-bootstrap.sh",
+  "finishCommand": "",
+  "openTerminalOnStart": true,
+  "worktreeRoot": "",
+  "defaultMergeStrategy": "merge-no-ff",
+  "branchPrefix": "wt/",
+  "enforceCleanTreeOnFinish": true
+}

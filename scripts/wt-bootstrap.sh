@@ -19,6 +19,28 @@ cd "$ROOT"
 STATE_DIR="$ROOT/.wt"
 mkdir -p "$STATE_DIR"
 
+# Idempotency: if this worktree already has a live dev server, do nothing.
+# Next 16 keeps a lockfile at .next/dev/lock with the running server's info;
+# launching a second `next dev` in the same directory will abort on that lock
+# (even if we pick a different port). Detect both our own .wt/pid and the
+# Next lockfile so re-invocations (Conductor reopens, terminal restarts) are
+# safe.
+if [[ -f "$STATE_DIR/pid" ]] && kill -0 "$(cat "$STATE_DIR/pid")" 2>/dev/null; then
+  existing_pid="$(cat "$STATE_DIR/pid")"
+  existing_url="$(cat "$STATE_DIR/url" 2>/dev/null || echo "unknown")"
+  echo "[wt-bootstrap] dev server already running for this worktree (pid $existing_pid) -> $existing_url"
+  exit 0
+fi
+
+if [[ -f .next/dev/lock ]]; then
+  lock_pid="$(python3 -c 'import json,sys; print(json.load(open(".next/dev/lock")).get("pid",""))' 2>/dev/null || true)"
+  if [[ -n "$lock_pid" ]] && kill -0 "$lock_pid" 2>/dev/null; then
+    echo "[wt-bootstrap] next dev already running for this worktree (pid $lock_pid per .next/dev/lock); skipping" >&2
+    echo "$lock_pid" > "$STATE_DIR/pid"
+    exit 0
+  fi
+fi
+
 if [[ ! -d node_modules ]]; then
   echo "[wt-bootstrap] installing deps..."
   pnpm install --prefer-offline
