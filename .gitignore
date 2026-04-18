@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# conductor worktree state (wt-bootstrap.sh / wt-shutdown.sh)
+/.wt/
